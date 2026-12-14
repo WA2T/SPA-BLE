@@ -1401,6 +1401,25 @@ body .bypass-row label[for="bypass"] {
   .spa-ptt-box{display:flex;align-items:center;justify-content:center;align-self:stretch;box-sizing:border-box;gap:5px;padding:0 8px 0 7px;border:1px solid #697586;border-radius:4px;background:#222832;color:#f1f3f5;font-size:16px;font-weight:bold;white-space:nowrap;flex:0 0 auto;}
   .spa-ptt-led{display:inline-block;box-sizing:border-box;width:20px;height:20px;min-width:20px;border:1px solid #b0bac7;border-radius:50%;background:transparent;}
   .spa-ptt-led.active{background:#ed3434;border-color:#ffffff;}
+
+  /* Reclaim vertical space for Configuration Profiles on phones only. */
+  @media (max-width:480px) {
+    body > h1 { margin-top:3px !important; margin-bottom:5px !important; }
+    body > h2:first-of-type { margin-top:5px !important; margin-bottom:4px !important; }
+    body > h2:last-of-type { margin-top:5px !important; margin-bottom:5px !important; }
+    body > .status-connect-row { margin-bottom:2px !important; }
+    body > .bypass-row { margin-bottom:2px !important; }
+    body > .delay-save-layout { margin-top:0 !important; margin-bottom:0 !important; }
+    #profilesButtonRow { margin-top:1px !important; }
+    body > .delay-save-layout .delay-fields { row-gap:4px !important; }
+    body > .footer { margin-top:4px !important; margin-bottom:0 !important; }
+  }
+  @media (max-width:480px) and (max-height:750px) {
+    body > h1 { margin-top:2px !important; margin-bottom:4px !important; }
+    body > h2:first-of-type, body > h2:last-of-type { margin-top:4px !important; margin-bottom:3px !important; }
+    body > .delay-save-layout .delay-fields { row-gap:3px !important; }
+    body > .footer { margin-top:3px !important; }
+  }
 </style>
 </head>
 <body>
@@ -1506,7 +1525,7 @@ body .bypass-row label[for="bypass"] {
   <button type="button" id="saveDelaysButton" disabled>Save Delays</button>
 </div>
 
-<div style="text-align:center;align-self:stretch;margin-top:4px"><button style="min-height:0!important;height:auto!important;padding:2px 10px!important;line-height:1.15!important" id="openProfiles" onclick="openProfiles()" disabled>Configuration Profiles</button></div>
+<div id="profilesButtonRow" style="text-align:center;align-self:stretch;margin-top:4px"><button style="min-height:0!important;height:auto!important;padding:2px 10px!important;line-height:1.15!important" id="openProfiles" onclick="openProfiles()" disabled>Configuration Profiles</button></div>
 <div class="footer" style="text-align:center; position:relative; left:-1px;">
   BLE status is refreshed automatically every second while connected
 </div>
