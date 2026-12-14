@@ -1506,6 +1506,7 @@ body .bypass-row label[for="bypass"] {
   <button type="button" id="saveDelaysButton" disabled>Save Delays</button>
 </div>
 
+<div style="text-align:center;align-self:stretch;margin-top:4px"><button style="min-height:0!important;height:auto!important;padding:2px 10px!important;line-height:1.15!important" id="openProfiles" onclick="openProfiles()" disabled>Configuration Profiles</button></div>
 <div class="footer" style="text-align:center; position:relative; left:-1px;">
   BLE status is refreshed automatically every second while connected
 </div>
@@ -1528,6 +1529,7 @@ function setBleDependentControlsEnabled(enabled) {
   });
 
   // The connection button must always remain usable.
+  document.getElementById("openProfiles").disabled = !enabled;
   const connectionButton = document.getElementById('connectionButton');
   if (connectionButton) connectionButton.disabled = false;
 }
@@ -1843,6 +1845,7 @@ async function sendCommand(command) {
 }
 
 function parseStatus(text) {
+  if(text.startsWith("PROFILE=")){receiveProfile(text);return;}
   const fields = {};
   text.split(';').forEach(part => {
     const eq = part.indexOf('=');
@@ -2263,5 +2266,13 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-</body>
+<div id="profileOverlay" hidden style="position:fixed;inset:0;z-index:9999;background:#15191f;overflow:auto;padding:12px"><style>#profilesView{max-width:420px;width:100%;margin:auto;color:#f1f3f5}#profilesView h2,#profilesView h1{text-align:center}.profileCard{border:1px solid #8793a3;border-radius:5px;background:#1e252e;padding:10px;margin:8px 0}.profileName{float:right;max-width:70%;overflow-wrap:anywhere}.profileActions{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}#profilesView button{background:#343d49;color:#f1f3f5;border:1px solid #8793a3;border-radius:5px;padding:8px;font-size:16px}#profilesView button:disabled{opacity:.45}</style><section id="profilesView"><h1>Smart Power Attenuator</h1><h2>Configuration Profiles</h2><div id="profileCards"></div><p id="profileMessage" role="status"></p><button onclick="closeProfiles()" style="width:100%">Return to Main Page</button></section></div><script>let profileNames=[null,null,null,null],profileBusy=false;
+function drawProfiles(){const root=document.getElementById('profileCards');root.replaceChildren();profileNames.forEach((name,i)=>{const card=document.createElement('div');card.className='profileCard';const label=document.createElement('span');label.textContent='Profile '+(i+1);const n=document.createElement('span');n.className='profileName';n.textContent=name===null?'Loading...':name||'Empty';card.append(label,n);const actions=document.createElement('div');actions.className='profileActions';['Save','Recall','Rename','Delete'].forEach(action=>{const b=document.createElement('button');b.textContent=action;b.disabled=profileBusy||name===null||(!name&&action!=='Save');b.onclick=()=>profileAction(i,action);actions.append(b)});card.append(actions);root.append(card)})}
+function profileMessage(s){document.getElementById('profileMessage').textContent=s}
+async function profileAction(i,action){let name=profileNames[i];if(action==='Save'||action==='Rename'){if(action==='Save'&&name&&!confirm('Overwrite '+name+'?'))return;name=prompt('Profile name',name||'');if(name===null)return;name=name.trim();if(!name||new TextEncoder().encode(name).length>32||/[^ -~]/.test(name)){profileMessage('Use 1–32 printable ASCII characters.');return}}else if(!confirm(action+' '+name+'?'))return;profileBusy=true;drawProfiles();try{const r=await profileRequest(i,action,name);profileMessage(r.error||action+' completed');if(!r.error)profileNames[i]=r.name;if(action==='Recall'&&!r.error)afterRecall()}catch(e){profileMessage(e.message)}finally{profileBusy=false;drawProfiles()}}
+async function refreshProfiles(){profileBusy=true;profileNames=[null,null,null,null];drawProfiles();try{for(let i=0;i<4;i++){const r=await profileRequest(i,'List','');if(r.error)throw Error(r.error);profileNames[i]=r.name}}catch(e){profileMessage(e.message)}finally{profileBusy=false;drawProfiles()}}
+let profilePending=null;function receiveProfile(t){const comma=t.indexOf(',');if(!profilePending||Number(t.slice(8,comma))!==profilePending.i)return;const p=profilePending;profilePending=null;clearTimeout(p.timer);const s=t.slice(comma+1);p.resolve(s.startsWith('ERR:')?{error:s}:{name:(s.match(/../g)||[]).map(x=>String.fromCharCode(parseInt(x,16))).join('')})}
+function profileRequest(i,a,n){return new Promise((resolve,reject)=>{if(!bleConnected||profilePending){reject(Error('BLE unavailable or busy'));return}const timer=setTimeout(()=>{profilePending=null;reject(Error('Profile response timed out; refresh before retrying'))},4000);profilePending={i,resolve,timer};sendCommand('PROF='+i+','+a+','+(n||'')).then(ok=>{if(!ok&&profilePending&&profilePending.timer===timer){clearTimeout(timer);profilePending=null;reject(Error('BLE write failed'))}})})}
+function openProfiles(){document.getElementById('profileOverlay').hidden=false;stopStatusPolling();refreshProfiles()}function closeProfiles(){if(profileBusy)return;document.getElementById('profileOverlay').hidden=true;if(bleConnected){startStatusPolling();requestStatus()}}function afterRecall(){attnDirty.fill(false);delayDirty.fill(false);requestStatus()}
+</script></body>
 </html>
