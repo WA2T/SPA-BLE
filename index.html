@@ -2287,16 +2287,16 @@ if ('serviceWorker' in navigator) {
 
 <div id="profileOverlay" hidden style="position:fixed;inset:0;z-index:9999;background:#15191f;overflow:auto;padding:12px"><style>
 #profileOverlay{box-sizing:border-box;padding:5px!important}
-#profilesView{max-width:420px;width:100%;margin:auto;color:#f1f3f5}
+#profilesView{max-width:420px;width:100%;margin:auto;color:#f1f3f5;font-size:18px}
 #profilesView h1,#profilesView h2{text-align:center;line-height:1.15!important;margin:2px 0 4px!important;padding:0!important}
-#profilesView h1{font-size:clamp(21px,5.8vw,26px)!important}
-#profilesView h2{font-size:20px!important}
+#profilesView h1{font-size:clamp(24px,7vw,32px)!important}
+#profilesView h2{font-size:24px!important}
 #profilesView .profileCard{border:1px solid #8793a3;border-radius:5px;background:#1e252e;padding:4px;margin:3px 0;display:flow-root}
 #profilesView .profileName{float:right;max-width:70%;overflow-wrap:anywhere}
 #profilesView .profileActions{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding-top:3px;margin:0}
-#profilesView button{background:#343d49;color:#f1f3f5;border:1px solid #8793a3;border-radius:5px;padding:4px 2px!important;font-size:14px!important;min-height:30px!important;height:auto!important;line-height:1.15!important;margin:0!important;width:100%;box-sizing:border-box}
+#profilesView button{background:#343d49;color:#f1f3f5;border:1px solid #8793a3;border-radius:5px;padding:4px 2px!important;font-size:18px!important;min-height:30px!important;height:auto!important;line-height:1.15!important;margin:0!important;width:100%;box-sizing:border-box}
 #profilesView button:disabled{opacity:.45}
-#profileMessage{margin:3px 0!important;min-height:16px;font-size:14px;line-height:1.2}
+#profileMessage{margin:3px 0!important;min-height:16px;font-size:16px;line-height:1.2}
 
 @media (min-width:481px) {
   #profileOverlay { padding:20px!important; text-align:left; }
@@ -2314,8 +2314,8 @@ if ('serviceWorker' in navigator) {
   #profilesView .profileCard { margin:0; min-height:0; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); align-content:stretch; gap:2px; padding:4px; }
   #profilesView .profileName { float:none; max-width:100%; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #profilesView .profileActions { width:100%; padding-top:0; grid-column:1 / -1; align-self:stretch; min-height:0; grid-template-rows:repeat(2,minmax(0,1fr)); gap:3px; }
-  #profilesView .profileActions button { min-height:0!important; height:100%!important; padding:2px!important; }
-  #profilesView > button { flex:none; }
+  #profilesView .profileActions button { min-height:0!important; height:100%!important; padding:0 2px!important; line-height:1!important; }
+  #profilesView > button { flex:none; height:30px!important; padding:0 2px!important; }
   #profilesView .profileCard { overflow:hidden; }
   #profilesView .profileName { min-width:0; }
   #profileMessage { overflow-wrap:anywhere; }
