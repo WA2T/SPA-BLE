@@ -1440,6 +1440,26 @@ body .bypass-row label[for="bypass"] {
     .status-connect-row #connectionButton { padding-left:6px !important; padding-right:6px !important; }
   }
 
+/* Keep the original status width unless its live text needs more room. */
+  .status-connect-row .current-status { min-width: max-content; }
+  @media (max-width:480px) {
+    .status-connect-row #connectionButton {
+      flex:0 1 auto !important;
+      min-width:max-content;
+      padding-left:3px !important;
+      padding-right:3px !important;
+    }
+    .status-connect-row .current-status { min-width:max-content; }
+    .status-connect-row #connectionButton {
+      display:flex; align-items:center; justify-content:center;
+      min-width: min-content;
+    }
+    .status-connect-row #connectionButton::before,
+    .status-connect-row #connectionButton::after {
+      content:""; flex:0 1 3px; min-width:0;
+    }
+  }
+
 /* PC only: remove native browser number spinners, since the page already
    provides dedicated up/down controls. This prevents the browser from
    reserving asymmetric space within the numeric field. */
