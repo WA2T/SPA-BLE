@@ -1440,24 +1440,20 @@ body .bypass-row label[for="bypass"] {
     .status-connect-row #connectionButton { padding-left:6px !important; padding-right:6px !important; }
   }
 
-/* Keep the original status width unless its live text needs more room. */
-  .status-connect-row .current-status { min-width: max-content; }
-  @media (max-width:480px) {
-    .status-connect-row #connectionButton {
-      flex:0 1 auto !important;
-      min-width:max-content;
-      padding-left:3px !important;
-      padding-right:3px !important;
-    }
-    .status-connect-row .current-status { min-width:max-content; }
-    .status-connect-row #connectionButton {
-      display:flex; align-items:center; justify-content:center;
-      min-width: min-content;
-    }
-    .status-connect-row #connectionButton::before,
-    .status-connect-row #connectionButton::after {
-      content:""; flex:0 1 3px; min-width:0;
-    }
+/* Let the live status text borrow horizontal padding from the PTT box. */
+  .status-connect-row .current-status { min-width:max-content; }
+  .status-connect-row .spa-ptt-box {
+    flex:0 1 auto;
+    min-width:min-content;
+    padding:0 2px;
+    column-gap:0;
+  }
+  .spa-ptt-box #pttLed { margin-right:5px; flex-shrink:0; }
+  .spa-ptt-box::before { content:""; flex:0 1 5px; min-width:0; }
+  .spa-ptt-box::after { content:""; flex:0 1 6px; min-width:0; }
+  @media (min-width:481px) {
+    .spa-ptt-box::before { flex-basis:max(0px, calc(5px - var(--spa-band-extra, 0px) / 2)); }
+    .spa-ptt-box::after { flex-basis:max(0px, calc(6px - var(--spa-band-extra, 0px) / 2)); }
   }
 
 /* PC only: remove native browser number spinners, since the page already
@@ -1568,6 +1564,24 @@ body .bypass-row label[for="bypass"] {
     const observer = new ResizeObserver(matchProfilesWidth);
     Array.from(row.children).forEach(el => observer.observe(el));
   }
+  // On desktop, trade only PTT padding for growth beyond the idle status width.
+  const status = row.querySelector('.current-status');
+  function adjustPTTPadding() {
+    if (!desktop.matches) { row.style.removeProperty('--spa-band-extra'); return; }
+    const probe = status.cloneNode(true);
+    probe.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    probe.querySelectorAll('.status-value').forEach(el => el.textContent = 'UNK');
+    Object.assign(probe.style, {position:'absolute',visibility:'hidden',width:'max-content',maxWidth:'none',flex:'none'});
+    row.appendChild(probe);
+    const baseline = probe.getBoundingClientRect().width;
+    probe.remove();
+    const extra = Math.max(0, status.getBoundingClientRect().width - baseline);
+    row.style.setProperty('--spa-band-extra', Math.min(11, extra) + 'px');
+    matchProfilesWidth();
+  }
+  new MutationObserver(adjustPTTPadding).observe(status, {subtree:true,childList:true,characterData:true});
+  window.addEventListener('resize', adjustPTTPadding);
+  adjustPTTPadding();
   window.addEventListener('resize', matchProfilesWidth);
   matchProfilesWidth();
 })();
