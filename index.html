@@ -1525,7 +1525,7 @@ body .bypass-row label[for="bypass"] {
   <button type="button" id="saveDelaysButton" disabled>Save Delays</button>
 </div>
 
-<div id="profilesButtonRow" style="text-align:left;align-self:stretch;margin-top:4px"><button style="width:100%!important;box-sizing:border-box;min-height:0!important;height:auto!important;padding:3px 10px!important;line-height:1.15!important" id="openProfiles" onclick="openProfiles()" disabled>Configuration Profiles</button></div>
+<style>#openProfiles{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}</style><div id="profilesButtonRow" style="text-align:left;align-self:stretch;margin-top:4px"><button style="width:100%!important;box-sizing:border-box;min-height:0!important;height:auto!important;padding:3px 10px!important;line-height:1.15!important" id="openProfiles" onclick="openProfiles()" disabled>Configuration Profiles</button></div>
 <div class="footer" style="text-align:center; position:relative; left:-1px;">
   BLE status is refreshed automatically every second while connected
 </div>
@@ -1569,6 +1569,7 @@ function setBleDependentControlsEnabled(enabled) {
 
   // The connection button must always remain usable.
   document.getElementById("openProfiles").disabled = !enabled;
+  if (!enabled) {setActiveProfileLabel("", false);setActiveCard(0,false);}
   const connectionButton = document.getElementById('connectionButton');
   if (connectionButton) connectionButton.disabled = false;
 }
@@ -1859,6 +1860,7 @@ function stopStatusPolling() {
 }
 
 async function requestStatus() {
+  if (typeof profileBusy !== "undefined" && profileBusy) return;
   if (commandCharacteristic) {
     await sendCommand('GET');
   }
@@ -1883,7 +1885,22 @@ async function sendCommand(command) {
   }
 }
 
+function setActiveProfileLabel(name, dirty) {
+  const b = $('openProfiles');
+  const label = 'Configuration Profiles' + (name ? ' (' + name + (dirty ? '*' : '') + ')' : '');
+  b.textContent = label;
+  b.title = label;
+}
 function parseStatus(text) {
+  if (text.startsWith('AS=')) {
+    if (/^AS=[0-4][012]$/.test(text)) setActiveCard(Number(text[3]),text[4]==='2');
+    return;
+  }
+  if (text.startsWith('AP=')) {
+    // Reject incomplete notifications rather than showing a truncated name.
+    if (/^AP=[012][ -~]{0,32}\n$/.test(text)) setActiveProfileLabel(text[3] === '0' ? '' : text.slice(4,-1), text[3] === '2');
+    return;
+  }
   if(text.startsWith("PROFILE=")){receiveProfile(text);return;}
   const fields = {};
   text.split(';').forEach(part => {
@@ -2343,19 +2360,25 @@ if ('serviceWorker' in navigator) {
 
 
 #profilesView > button { margin-top:4px!important; height:var(--profile-button-height,30px)!important; }
+
+#profilesView .profileCard.activeProfile{border-color:#53b77a;box-shadow:inset 0 0 0 1px #53b77a}#profilesView .activeProfileLabel{color:#53b77a;white-space:nowrap}
 </style><section id="profilesView"><h2>Configuration Profiles</h2><div id="profileCards"></div><p id="profileMessage" role="status"></p><button onclick="closeProfiles()" style="width:100%">Return to Main Page</button></section></div><script>let profileNames=[null,null,null,null],profileBusy=false;
+let activeCardSlot=0,activeCardDirty=false;
+function paintActiveCards(){document.querySelectorAll('#profileCards .profileCard').forEach((card,i)=>{const active=i+1===activeCardSlot;card.classList.toggle('activeProfile',active);const label=card.firstElementChild;label.textContent='Profile '+(i+1);if(active){const mark=document.createElement('span');mark.className='activeProfileLabel';mark.textContent=activeCardDirty?' Active*':' Active';label.append(mark)}})}
+function setActiveCard(slot,dirty){activeCardSlot=slot;activeCardDirty=dirty;paintActiveCards()}
+
 function matchProfileButtonHeight(){const v=document.getElementById('profilesView');const b=v.querySelector('.profileActions button');const r=v.querySelector(':scope > button');if(!b||!r||!v.getClientRects().length)return;const h=b.getBoundingClientRect().height;const rh=r.getBoundingClientRect().height;if(h<=0||rh<=0)return;const fixed=getComputedStyle(v).display!=='flex';const target=fixed?h:(8*h+rh)/9;v.style.setProperty('--profile-button-height',Math.max(1,target)+'px');}
 function scheduleProfileButtonHeight(){requestAnimationFrame(matchProfileButtonHeight);}
 window.addEventListener('resize',scheduleProfileButtonHeight);
 if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleProfileButtonHeight);
-function drawProfiles(){const root=document.getElementById('profileCards');root.replaceChildren();profileNames.forEach((name,i)=>{const card=document.createElement('div');card.className='profileCard';const label=document.createElement('span');label.textContent='Profile '+(i+1);const n=document.createElement('span');n.className='profileName';n.textContent=name===null?'Loading...':name||'Empty';n.title=name||'';card.append(label,n);const actions=document.createElement('div');actions.className='profileActions';['Save','Recall','Rename','Delete'].forEach(action=>{const b=document.createElement('button');b.textContent=action;b.disabled=profileBusy||name===null||(!name&&action!=='Save');b.onclick=()=>profileAction(i,action);actions.append(b)});card.append(actions);root.append(card)});scheduleProfileButtonHeight()}
+function drawProfiles(){const root=document.getElementById('profileCards');root.replaceChildren();profileNames.forEach((name,i)=>{const card=document.createElement('div');card.className='profileCard';const label=document.createElement('span');label.textContent='Profile '+(i+1);const n=document.createElement('span');n.className='profileName';n.textContent=name===null?'Loading...':name||'Empty';n.title=name||'';card.append(label,n);const actions=document.createElement('div');actions.className='profileActions';['Save','Recall','Rename','Delete'].forEach(action=>{const b=document.createElement('button');b.textContent=action;b.disabled=profileBusy||name===null||(!name&&action!=='Save');b.onclick=()=>profileAction(i,action);actions.append(b)});card.append(actions);root.append(card)});paintActiveCards();scheduleProfileButtonHeight()}
 function profileMessage(s){document.getElementById('profileMessage').textContent=s;scheduleProfileButtonHeight()}
-async function profileAction(i,action){let name=profileNames[i];if(action==='Save'||action==='Rename'){if(action==='Save'&&name&&!confirm('Overwrite '+name+'?'))return;name=prompt('Profile name',name||'');if(name===null)return;name=name.trim();if(!name||new TextEncoder().encode(name).length>32||/[^ -~]/.test(name)){profileMessage('Use 1–32 printable ASCII characters.');return}}else if(!confirm(action+' '+name+'?'))return;profileBusy=true;drawProfiles();try{const r=await profileRequest(i,action,name);profileMessage(r.error||action+' completed');if(!r.error){profileNames[i]=r.name;if(action==='Save'||action==='Rename'||action==='Delete'){const stored=await profileRequest(i,'List','');if(stored.error)throw Error(stored.error);profileNames[i]=stored.name;if(profileNames[i]!== (action==='Delete'?'':name))profileMessage('Stored profile name differs from requested name.');}if(action==='Recall')afterRecall()}}catch(e){profileMessage(e.message)}finally{profileBusy=false;drawProfiles()}}
+async function profileAction(i,action){let name=profileNames[i];if(action==='Save'||action==='Rename'){if(action==='Save'&&name&&!confirm('Overwrite '+name+'?'))return;name=prompt('Profile name',name||'');if(name===null)return;name=name.trim();if(!name||new TextEncoder().encode(name).length>32||/[^ -~]/.test(name)){profileMessage('Use 1–32 printable ASCII characters.');return}}else if(!confirm(action+' '+name+'?'))return;profileBusy=true;drawProfiles();try{const r=await profileRequest(i,action,name);profileMessage(r.error||action+' completed');if(!r.error){profileNames[i]=r.name;if(action==='Save'||action==='Rename'||action==='Delete'){const stored=await profileRequest(i,'List','');if(stored.error)throw Error(stored.error);profileNames[i]=stored.name;if(profileNames[i]!== (action==='Delete'?'':name))profileMessage('Stored profile name differs from requested name.');}if(action==='Recall')afterRecall()}}catch(e){profileMessage(e.message)}finally{profileBusy=false;drawProfiles();requestStatus()}}
 async function refreshProfiles(){profileBusy=true;profileNames=[null,null,null,null];drawProfiles();try{for(let i=0;i<4;i++){const r=await profileRequest(i,'List','');if(r.error)throw Error(r.error);profileNames[i]=r.name}}catch(e){profileMessage(e.message)}finally{profileBusy=false;drawProfiles()}}
 let profilePending=null;function receiveProfile(t){const comma=t.indexOf(',');if(!profilePending||Number(t.slice(8,comma))!==profilePending.i)return;const p=profilePending;profilePending=null;clearTimeout(p.timer);const s=t.slice(comma+1);p.resolve(s.startsWith('ERR:')?{error:s}:{name:(s.match(/../g)||[]).map(x=>String.fromCharCode(parseInt(x,16))).join('')})}
 function profileRequest(i,a,n){return new Promise((resolve,reject)=>{if(!bleConnected||profilePending){reject(Error('BLE unavailable or busy'));return}const timer=setTimeout(()=>{profilePending=null;reject(Error('Profile response timed out; refresh before retrying'))},4000);profilePending={i,resolve,timer};sendCommand('PROF='+i+','+a+','+(n||'')).then(ok=>{if(!ok&&profilePending&&profilePending.timer===timer){clearTimeout(timer);profilePending=null;reject(Error('BLE write failed'))}})})}
 function fitProfilesHeight(){const footer=document.querySelector('body > .footer');const overlay=document.getElementById('profileOverlay');if(!footer||!overlay)return;const bottom=footer.getBoundingClientRect().bottom+window.scrollY;const viewport=window.visualViewport?window.visualViewport.height:window.innerHeight;const padding=parseFloat(getComputedStyle(document.body).paddingBottom)||0;overlay.style.setProperty('--profile-target-height',Math.max(0,Math.min(bottom+padding,viewport))+'px');}
 window.addEventListener('resize',fitProfilesHeight);if(window.visualViewport)window.visualViewport.addEventListener('resize',fitProfilesHeight);
-function openProfiles(){fitProfilesHeight();document.getElementById('profileOverlay').hidden=false;stopStatusPolling();refreshProfiles()}function closeProfiles(){if(profileBusy)return;document.getElementById('profileOverlay').hidden=true;if(bleConnected){startStatusPolling();requestStatus()}}function afterRecall(){attnDirty.fill(false);delayDirty.fill(false);requestStatus()}
+function openProfiles(){fitProfilesHeight();document.getElementById('profileOverlay').hidden=false;stopStatusPolling();refreshProfiles().then(()=>{if(bleConnected)startStatusPolling()})}function closeProfiles(){if(profileBusy)return;document.getElementById('profileOverlay').hidden=true;if(bleConnected){startStatusPolling();requestStatus()}}function afterRecall(){attnDirty.fill(false);delayDirty.fill(false);requestStatus()}
 </script></body>
 </html>
