@@ -1440,22 +1440,6 @@ body .bypass-row label[for="bypass"] {
     .status-connect-row #connectionButton { padding-left:6px !important; padding-right:6px !important; }
   }
 
-/* Let the live status text borrow horizontal padding from the PTT box. */
-  .status-connect-row .current-status { min-width:max-content; }
-  .status-connect-row .spa-ptt-box {
-    flex:0 1 auto;
-    min-width:min-content;
-    padding:0 2px;
-    column-gap:0;
-  }
-  .spa-ptt-box #pttLed { margin-right:5px; flex-shrink:0; }
-  .spa-ptt-box::before { content:""; flex:0 1 5px; min-width:0; }
-  .spa-ptt-box::after { content:""; flex:0 1 6px; min-width:0; }
-  @media (min-width:481px) {
-    .spa-ptt-box::before { flex-basis:max(0px, calc(5px - var(--spa-band-extra, 0px) / 2)); }
-    .spa-ptt-box::after { flex-basis:max(0px, calc(6px - var(--spa-band-extra, 0px) / 2)); }
-  }
-
 /* PC only: remove native browser number spinners, since the page already
    provides dedicated up/down controls. This prevents the browser from
    reserving asymmetric space within the numeric field. */
@@ -1564,24 +1548,49 @@ body .bypass-row label[for="bypass"] {
     const observer = new ResizeObserver(matchProfilesWidth);
     Array.from(row.children).forEach(el => observer.observe(el));
   }
-  // On desktop, trade only PTT padding for growth beyond the idle status width.
+  // Measure intrinsic text widths without changing the normal layout.
   const status = row.querySelector('.current-status');
-  function adjustPTTPadding() {
-    if (!desktop.matches) { row.style.removeProperty('--spa-band-extra'); return; }
+  const ptt = row.querySelector('.spa-ptt-box');
+  let pendingFit = 0;
+  function fitStatusWidth() {
+    pendingFit = 0;
+    ptt.style.removeProperty('padding-left');
+    ptt.style.removeProperty('padding-right');
+    status.style.removeProperty('flex');
+    status.style.removeProperty('width');
+    const css = getComputedStyle(status);
+    const px = v => parseFloat(v) || 0;
+    const inset = px(css.paddingLeft)+px(css.paddingRight)+px(css.borderLeftWidth)+px(css.borderRightWidth);
+    const items = Array.from(status.querySelectorAll('.status-item'));
+    const actual = Math.max(...items.map(el => el.getBoundingClientRect().width)) + inset;
+    // Use the original UNK readout as the desktop minimum, not the longest band.
     const probe = status.cloneNode(true);
     probe.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
     probe.querySelectorAll('.status-value').forEach(el => el.textContent = 'UNK');
-    Object.assign(probe.style, {position:'absolute',visibility:'hidden',width:'max-content',maxWidth:'none',flex:'none'});
+    Object.assign(probe.style,{position:'absolute',visibility:'hidden',flex:'none'});
+    probe.style.setProperty('width','max-content','important');
     row.appendChild(probe);
-    const baseline = probe.getBoundingClientRect().width;
+    const idle = probe.getBoundingClientRect().width;
     probe.remove();
-    const extra = Math.max(0, status.getBoundingClientRect().width - baseline);
-    row.style.setProperty('--spa-band-extra', Math.min(11, extra) + 'px');
+    const base = desktop.matches ? idle : status.getBoundingClientRect().width;
+    const pcss = getComputedStyle(ptt);
+    const left = px(pcss.paddingLeft), right = px(pcss.paddingRight);
+    const extra = Math.min(Math.max(0,actual-base), Math.max(0,left+right-4));
+    ptt.style.paddingLeft = (left-extra*left/(left+right))+'px';
+    ptt.style.paddingRight = (right-extra*right/(left+right))+'px';
+    if (desktop.matches) {
+      status.style.flex = '0 0 auto';
+      status.style.setProperty('width',(base+extra)+'px','important');
+    }
     matchProfilesWidth();
   }
-  new MutationObserver(adjustPTTPadding).observe(status, {subtree:true,childList:true,characterData:true});
-  window.addEventListener('resize', adjustPTTPadding);
-  adjustPTTPadding();
+  function scheduleStatusFit() {
+    if (!pendingFit) pendingFit = requestAnimationFrame(fitStatusWidth);
+  }
+  new MutationObserver(scheduleStatusFit).observe(status,{subtree:true,childList:true,characterData:true});
+  window.addEventListener('resize',scheduleStatusFit);
+  if (document.fonts) document.fonts.ready.then(scheduleStatusFit);
+  scheduleStatusFit();
   window.addEventListener('resize', matchProfilesWidth);
   matchProfilesWidth();
 })();
