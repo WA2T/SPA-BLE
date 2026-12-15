@@ -1402,10 +1402,10 @@ body .bypass-row label[for="bypass"] {
   .spa-ptt-led{display:inline-block;box-sizing:border-box;width:20px;height:20px;min-width:20px;border:1px solid #b0bac7;border-radius:50%;background:transparent;}
   .spa-ptt-led.active{background:#ed3434;border-color:#ffffff;}
 
-  /* Desktop profile spacing: transfer 7px from footer gap to above button. */
+  /* Desktop profile spacing: balanced gap above and below button. */
   @media (min-width:481px) {
-    #profilesButtonRow { margin-top:11px !important; margin-bottom:0 !important; }
-    #profilesButtonRow + .footer { margin-top:3px !important; }
+    #profilesButtonRow { margin-top:9px !important; margin-bottom:0 !important; }
+    #profilesButtonRow + .footer { margin-top:5px !important; }
   }
 
   /* Mobile main-page spacing: compensate for visible heading line boxes. */
@@ -1416,7 +1416,7 @@ body .bypass-row label[for="bypass"] {
     body > .bypass-row { margin-top:0 !important; margin-bottom:5px !important; }
     body > .attenuation-grid { margin-top:0 !important; margin-bottom:0 !important; }
     body > .delay-save-layout { margin-top:0 !important; margin-bottom:0 !important; }
-    #profilesButtonRow { margin-top:0 !important; margin-bottom:0 !important; padding-top:11px !important; padding-bottom:0 !important; text-align:center !important; width:100%; box-sizing:border-box; }
+    #profilesButtonRow { margin-top:0 !important; margin-bottom:0 !important; padding-top:9px !important; padding-bottom:5px !important; text-align:center !important; width:100%; box-sizing:border-box; }
     body > .delay-save-layout .delay-fields { row-gap:4px !important; }
     body > .footer { margin-top:0 !important; margin-bottom:0 !important; }
   }
