@@ -1897,9 +1897,8 @@ function parseStatus(text) {
   // A PTT-only event must not clear user-command confirmation state.
   if (Object.keys(fields).length === 1 && fields.PTT !== undefined) return;
 
-  if (fields.BYPASS !== undefined) {
-    const on = fields.BYPASS === '1';
-    $('bypass').checked = on;
+  if (fields.BYPASS === '0' || fields.BYPASS === '1') {
+    $('bypass').checked = fields.BYPASS === '1';
   }
 
   if (fields.DELAY1 !== undefined && !delayDirty[0]) {
