@@ -1560,13 +1560,14 @@ body .bypass-row label[for="bypass"] {
     status.style.removeProperty('width');
     const css = getComputedStyle(status);
     const px = v => parseFloat(v) || 0;
-    const inset = px(css.paddingLeft)+px(css.paddingRight)+px(css.borderLeftWidth)+px(css.borderRightWidth);
+    // Preserve the left inset, but allow text to use the existing right padding.
+    const inset = px(css.paddingLeft)+px(css.borderLeftWidth)+px(css.borderRightWidth)+3;
     const items = Array.from(status.querySelectorAll('.status-item'));
     const actual = Math.max(...items.map(el => el.getBoundingClientRect().width)) + inset;
     // Use the original UNK readout as the desktop minimum, not the longest band.
     const probe = status.cloneNode(true);
     probe.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-    probe.querySelectorAll('.status-value').forEach(el => el.textContent = 'UNK');
+    probe.querySelector('.status-value').textContent = 'UNK';
     Object.assign(probe.style,{position:'absolute',visibility:'hidden',flex:'none'});
     probe.style.setProperty('width','max-content','important');
     row.appendChild(probe);
